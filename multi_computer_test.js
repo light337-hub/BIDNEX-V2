@@ -1,6 +1,8 @@
 import { io } from 'socket.io-client';
 
-const URL = 'http://localhost:5000';
+const URL = process.env.TEST_URL || 'http://localhost:5000';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+if (!ADMIN_PASSWORD) throw new Error('Set ADMIN_PASSWORD before running this test.');
 
 function sleep(ms) {
   return new Promise(res => setTimeout(res, ms));
@@ -21,7 +23,7 @@ async function runMultiComputerAudit() {
     adminSocket.on('admin:authenticated', resolve);
     adminSocket.on('admin:error', reject);
   });
-  adminSocket.emit('admin:auth', 'julie');
+  adminSocket.emit('admin:auth', ADMIN_PASSWORD);
   await authPromise;
   console.log('✓ Admin authenticated successfully');
 
@@ -99,7 +101,7 @@ async function runMultiComputerAudit() {
   // Check admin snapshot reflects offline status
   const snapAfterDrop = await new Promise(res => {
     adminSocket.once('admin:snapshot', res);
-    adminSocket.emit('admin:auth', 'julie');
+    adminSocket.emit('admin:auth', ADMIN_PASSWORD);
   });
   const offlineCount = snapAfterDrop.teams.filter(t => !t.online).length;
   console.log(`✓ Admin snapshot reports ${offlineCount} offline teams`);
@@ -238,7 +240,7 @@ async function runMultiComputerAudit() {
   // Verify Admin snapshot reflects 0 registered teams
   const resetSnap = await new Promise(res => {
     adminSocket.once('admin:snapshot', res);
-    adminSocket.emit('admin:auth', 'julie');
+    adminSocket.emit('admin:auth', ADMIN_PASSWORD);
   });
   if (resetSnap.teams.length !== 0) {
     throw new Error(`Admin snapshot teams not empty after reset: expected 0, found ${resetSnap.teams.length}`);
