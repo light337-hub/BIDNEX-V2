@@ -1,7 +1,8 @@
 import { io } from 'socket.io-client';
 
-const URL = 'http://localhost:5000';
-const ADMIN_PASSWORD = 'julie';
+const URL = process.env.TEST_URL || 'http://localhost:5000';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+if (!ADMIN_PASSWORD) throw new Error('Set ADMIN_PASSWORD before running this test.');
 
 function sleep(ms) {
   return new Promise(res => setTimeout(res, ms));
