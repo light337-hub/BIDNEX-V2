@@ -12,7 +12,20 @@ const distDir = path.join(rootDir, 'dist');
 const STATE_FILE = process.env.STATE_FILE || path.join(rootDir, 'tournament_state.json');
 const ARCHIVE_FILE = process.env.ARCHIVE_FILE || path.join(rootDir, 'tournament_archive.json');
 const PORT = Number(process.env.PORT || 5000);
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'julie';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+if (!ADMIN_PASSWORD) {
+  throw new Error('ADMIN_PASSWORD must be set in the server environment.');
+}
+
+const allowedOrigins = (process.env.ALLOWED_ORIGINS ||
+  (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5173,http://localhost:4173'))
+  .split(',')
+  .map(origin => origin.trim())
+  .filter(Boolean);
+
+if (process.env.NODE_ENV === 'production' && allowedOrigins.length === 0) {
+  throw new Error('ALLOWED_ORIGINS must contain the trusted frontend origin(s) in production.');
+};
 
 // Version tag to safeguard official question bank across restarts
 const CURRENT_BANK_VERSION = 'v2_official_30_fixed';
@@ -289,7 +302,16 @@ function loadTournamentState() {
 // App & Socket Setup
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: true, credentials: true } });
+const io = new Server(server, {
+  cors: {
+    origin: (origin, callback) => {
+      // Non-browser clients may omit Origin; browser origins must be explicitly trusted.
+      if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+      return callback(new Error('Origin not allowed by CORS'));
+    },
+    credentials: true
+  }
+});
 
 // Safe public question payload (Does NOT leak correct answer or explanation to players)
 const publicQuestion = (q, qIndex) => {
@@ -1055,7 +1077,11 @@ function areAnswersEquivalent(a, b) {
 
   // ADMIN AUTHENTICATION
   socket.on('admin:auth', password => {
-    if (String(password ?? '') !== ADMIN_PASSWORD) {
+    const suppliedPassword = Buffer.from(String(password ?? ''), 'utf8');
+    const expectedPassword = Buffer.from(ADMIN_PASSWORD, 'utf8');
+    const passwordMatches = suppliedPassword.length === expectedPassword.length &&
+      crypto.timingSafeEqual(suppliedPassword, expectedPassword);
+    if (!passwordMatches) {
       return socket.emit('admin:error', 'Invalid admin password.');
     }
     socket.join('admins');
