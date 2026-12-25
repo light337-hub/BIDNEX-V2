@@ -3,3 +3,5 @@ dist/
 .env
 tournament_state.json
 *.log
+.env.*
+!.env.example
