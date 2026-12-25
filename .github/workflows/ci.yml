@@ -19,7 +19,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
 
       - name: Install dependencies
         run: npm install
@@ -30,7 +29,7 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Verify required secrets are not defaulted
+      - name: Verify admin secret is environment-provided
         run: |
-          grep -q "ADMIN_PASSWORD" server/index.js
+          grep -q "const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD" server/index.js
           ! grep -nE "['\"]julie['\"]" server/index.js src/Admin.jsx
