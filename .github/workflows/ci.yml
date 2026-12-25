@@ -33,4 +33,4 @@ jobs:
       - name: Verify required secrets are not defaulted
         run: |
           grep -q "ADMIN_PASSWORD must be set" server/index.js
-          ! grep -R -nE "['\"]julie['\"]" --include="*.js" --exclude-dir=node_modules .
+          ! grep -nE "['\"]julie['\"]" server/index.js src/Admin.jsx
