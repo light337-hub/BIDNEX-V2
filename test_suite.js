@@ -1,6 +1,8 @@
 import { io } from 'socket.io-client';
 
-const URL = 'http://localhost:5000';
+const URL = process.env.TEST_URL || 'http://localhost:5000';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+if (!ADMIN_PASSWORD) throw new Error('Set ADMIN_PASSWORD before running the BIDNEX test suite.');
 
 function sleep(ms) {
   return new Promise(res => setTimeout(res, ms));
@@ -28,14 +30,14 @@ async function runTest() {
   await new Promise(res => adminSocket.on('connect', res));
   console.log('✓ Admin connected');
 
-  // Authenticate admin with password 'julie'
+  // Authenticate admin using the configured test secret
   const authPromise = new Promise((resolve, reject) => {
     adminSocket.on('admin:authenticated', resolve);
     adminSocket.on('admin:error', reject);
   });
-  adminSocket.emit('admin:auth', 'julie');
+  adminSocket.emit('admin:auth', ADMIN_PASSWORD);
   await authPromise;
-  console.log('✓ Admin authenticated with "julie"');
+  console.log('✓ Admin authenticated');
 
   // Reset tournament to clean state
   adminSocket.emit('admin:reset_tournament');
