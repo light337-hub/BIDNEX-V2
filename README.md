@@ -97,6 +97,10 @@ npm run test:load
 
 Set `ADMIN_PASSWORD` in the test environment before running tests that authenticate as the admin. Run the test suite against an isolated development/test instance; test scripts may reset tournament state.
 
+## Validation
+
+A GitHub Actions pull-request workflow runs dependency installation, lint and a production build. The test scripts require an isolated server configured with `ADMIN_PASSWORD` and optional `TEST_URL`; execute the functional and load suites against a dedicated test instance, not production.
+
 ## Security
 
 - Admin credentials must be supplied through environment variables.
