@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 
 const getSocketUrl = () => {
@@ -22,6 +22,7 @@ const socket = io(getSocketUrl(), {
 export default function Admin() {
   const [isConnected, setIsConnected] = useState(socket.connected);
   const [password, setPassword] = useState('');
+  const adminPasswordRef = useRef('');
   const [authenticated, setAuthenticated] = useState(false);
   const [activeTab, setActiveTab] = useState('arena'); // arena, questions, rules, teams
   const [data, setData] = useState({
@@ -66,9 +67,8 @@ export default function Admin() {
     const onConnect = () => {
       setIsConnected(true);
       setError('');
-      const savedPass = sessionStorage.getItem('bidnex_admin_pass');
-      if (savedPass) {
-        socket.emit('admin:auth', savedPass);
+      if (adminPasswordRef.current) {
+        socket.emit('admin:auth', adminPasswordRef.current);
       }
     };
 
@@ -91,13 +91,15 @@ export default function Admin() {
 
     socket.on('admin:authenticated', () => {
       setAuthenticated(true);
+      setPassword('');
       setError('');
     });
 
     socket.on('admin:error', (msg) => {
       setError(msg);
       if (String(msg).toLowerCase().includes('password') || String(msg).toLowerCase().includes('unauthorized')) {
-        sessionStorage.removeItem('bidnex_admin_pass');
+        adminPasswordRef.current = '';
+        setPassword('');
         setAuthenticated(false);
       }
       setTimeout(() => setError(''), 4000);
@@ -147,7 +149,7 @@ export default function Admin() {
   const handleLogin = (e) => {
     e.preventDefault();
     if (!password) return;
-    sessionStorage.setItem('bidnex_admin_pass', password);
+    adminPasswordRef.current = password;
     socket.emit('admin:auth', password);
   };
 
